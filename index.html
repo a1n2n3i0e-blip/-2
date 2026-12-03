@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>蔚藍海洋世界｜比和比值 50 題自主特訓潛艇</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ocean-deep: #023E8A;
+      --ocean-mid: #0077B6;
+      --ocean-bright: #00B4D8;
+      --ocean-foam: #CAF0F8;
+      --coral-pink: #FF6B6B;
+      --sun-gold: #FFD166;
+      --sea-mint: #06D6A0;
+      --ink-navy: #1D3557;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(180deg, #E0F7FA 0%, #B2EBF2 35%, #80DEEA 75%, #4DD0E1 100%);
+      color: var(--ink-navy);
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* 潛艇儀表板立體按鈕 */
+    .btn-sub {
+      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 5px 0 rgba(29, 53, 87, 0.25);
+    }
+    .btn-sub:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(29, 53, 87, 0.25);
+    }
+    .btn-sub:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 直式分數 HTML 排版 */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.05;
+      font-weight: 900;
+    }
+    .frac-num {
+      border-bottom: 2.5px solid currentColor;
+      padding: 0 4px 1px 4px;
+      font-size: 0.88em;
+    }
+    .frac-den {
+      padding: 1px 4px 0 4px;
+      font-size: 0.88em;
+    }
+    .mixed-num {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+    }
+
+    /* 海底氣泡上升動畫 */
+    @keyframes bubbleRise {
+      0% { transform: translateY(105vh) scale(0.6); opacity: 0; }
+      20% { opacity: 0.55; }
+      80% { opacity: 0.45; }
+      100% { transform: translateY(-10vh) scale(1.15); opacity: 0; }
+    }
+    .ocean-bubble {
+      position: fixed;
+      bottom: -40px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.92), rgba(255,255,255,0.2));
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      pointer-events: none;
+      z-index: 0;
+      animation: bubbleRise linear infinite;
+    }
+
+    /* 潛艇漂浮動畫 */
+    @keyframes subFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(1.5deg); }
+    }
+    .animate-sub {
+      animation: subFloat 3.4s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes shakeGentle {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+    .animate-shake {
+      animation: shakeGentle 0.4s ease-in-out;
+    }
+
+    /* 電子計算紙海洋方格背景 */
+    .ocean-grid-canvas {
+      background-color: #F8FDFF;
+      background-image:
+        linear-gradient(to right, #BAE6FD 1px, transparent 1px),
+        linear-gradient(to bottom, #BAE6FD 1px, transparent 1px);
+      background-size: 24px 24px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #0096C7;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen relative">
+
+  <!-- 背景海洋氣泡層 -->
+  <div id="bubbles-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+  <!-- ==================== 頂部潛艇控制台導覽列 ==================== -->
+  <header class="sticky top-0 z-30 bg-white/92 backdrop-blur-md border-b-4 border-[#0096C7] px-3 sm:px-5 py-2.5 shadow-md">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- 品牌標題 -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="goHomeOrMap()">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#00B4D8] to-[#0077B6] border-2 border-[#1D3557] flex items-center justify-center text-2xl shadow-xs">
+          🤿
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-black text-[#023E8A] leading-tight">
+            蔚藍海洋世界｜比和比值 50 題
+          </h1>
+          <p class="text-[11px] sm:text-xs font-bold text-[#0077B6]">
+            南一版 6 上第 5 單元・自主特訓潛艇
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側工具與錯題珍珠貝庫入口 -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <div id="nav-student-badge" class="hidden items-center gap-2 bg-[#E0F7FA] border-2 border-[#0096C7] px-2.5 py-1 rounded-2xl">
+          <span id="nav-avatar" class="text-xl">🐬</span>
+          <div class="text-xs font-extrabold leading-tight">
+            <div id="nav-student-name" class="text-[#023E8A] max-w-[95px] sm:max-w-none truncate">探險家</div>
+            <div class="text-[#0077B6]">已通過 <span id="nav-solved-count" class="text-[#E63946] font-black">0</span>/50</div>
+          </div>
+        </div>
+
+        <button id="btn-mistake-bank" onclick="openMistakeBank()"
+          class="hidden btn-sub relative bg-[#FFF0F3] hover:bg-[#FFE0E6] text-[#C9184A] border-2 border-[#FF4D6D] px-3 py-2 rounded-2xl font-black text-xs sm:text-sm items-center gap-1.5">
+          <span>🐚</span>
+          <span class="hidden sm:inline">錯題珍珠貝庫</span>
+          <span class="sm:hidden">錯題庫</span>
+          <span id="mistake-badge-count" class="bg-[#FF4D6D] text-white text-xs font-black px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button id="btn-scratchpad" onclick="toggleScratchpad()"
+          class="hidden btn-sub bg-[#FEF9C3] hover:bg-[#FEF08A] text-[#854D0E] border-2 border-[#EAB308] px-3 py-2 rounded-2xl font-black text-xs sm:text-sm items-center gap-1">
+          <span>✏️</span>
+          <span class="hidden md:inline">計算紙</span>
+        </button>
+
+        <button id="btn-sound" onclick="toggleSound()" aria-label="切換音效"
+          class="btn-sub bg-[#E0F2FE] hover:bg-[#BAE6FD] border-2 border-[#0284C7] w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center text-lg sm:text-xl">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主內容舞台 ==================== -->
+  <main class="relative z-10 flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 sm:py-7 flex flex-col justify-center">
+
+    <!-- 畫面 1：潛艇登艙報到畫面 -->
+    <section id="screen-welcome" class="animate-pop max-w-2xl mx-auto w-full">
+      <div class="bg-white/95 backdrop-blur-xs rounded-[2.2rem] border-4 border-[#0077B6] p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        <div class="text-center mb-6">
+          <span class="inline-block bg-[#00B4D8] text-white font-black text-xs sm:text-sm px-4 py-1.5 rounded-full border-2 border-[#1D3557] mb-3">
+            🌊 南一版國小數學 6 上第 5 單元・比和比值 🌊
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-black text-[#023E8A] mb-2">
+            啟動深海自主特訓潛艇！
+          </h2>
+          <p class="text-sm sm:text-base text-[#335C67] font-bold">
+            全海域共 50 道精選題庫，答錯自動收入「🐚 錯題珍珠貝庫」供隨時反覆特訓！
+          </p>
+        </div>
+
+        <!-- 班級座號與姓名輸入（可選填，未填亦可使用預設探險家名稱） -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-6">
+          <div>
+            <label class="block text-sm font-black text-[#023E8A] mb-1">🏫 班級（選填）</label>
+            <input id="input-class" type="text" maxlength="8" placeholder="例：601"
+              class="w-full px-4 py-3 rounded-2xl border-3 border-[#90E0EF] bg-[#F8FDFF] text-lg font-bold focus:outline-none focus:border-[#0077B6]" />
+          </div>
+          <div>
+            <label class="block text-sm font-black text-[#023E8A] mb-1">🔢 座號（選填）</label>
+            <input id="input-seat" type="text" maxlength="6" placeholder="例：05"
+              class="w-full px-4 py-3 rounded-2xl border-3 border-[#90E0EF] bg-[#F8FDFF] text-lg font-bold focus:outline-none focus:border-[#0077B6]" />
+          </div>
+          <div>
+            <label class="block text-sm font-black text-[#023E8A] mb-1">🧑‍✈️ 探險家姓名（選填）</label>
+            <input id="input-name" type="text" maxlength="12" placeholder="例：小海豚"
+              class="w-full px-4 py-3 rounded-2xl border-3 border-[#90E0EF] bg-[#F8FDFF] text-lg font-bold focus:outline-none focus:border-[#0077B6]" />
+          </div>
+        </div>
+
+        <!-- 選擇海洋領航夥伴 -->
+        <div class="mb-7">
+          <label class="block text-sm font-black text-[#023E8A] mb-2.5 text-center">
+            🐠 選擇你的深海領航夥伴
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="avatar-selector">
+            <button type="button" onclick="selectAvatar('🐬')" data-avatar="🐬"
+              class="avatar-card btn-sub bg-[#E0F7FA] border-4 border-[#0077B6] rounded-3xl p-3 flex flex-col items-center ring-4 ring-[#00B4D8]/40">
+              <span class="text-4xl sm:text-5xl mb-1 animate-sub">🐬</span>
+              <span class="font-black text-sm sm:text-base text-[#023E8A]">海豚船長</span>
+            </button>
+
+            <button type="button" onclick="selectAvatar('🐢')" data-avatar="🐢"
+              class="avatar-card btn-sub bg-[#F0FDF4] border-4 border-[#CBD5E1] rounded-3xl p-3 flex flex-col items-center">
+              <span class="text-4xl sm:text-5xl mb-1">🐢</span>
+              <span class="font-black text-sm sm:text-base text-[#023E8A]">海龜領航員</span>
+            </button>
+
+            <button type="button" onclick="selectAvatar('🐙')" data-avatar="🐙"
+              class="avatar-card btn-sub bg-[#FFF0F5] border-4 border-[#CBD5E1] rounded-3xl p-3 flex flex-col items-center">
+              <span class="text-4xl sm:text-5xl mb-1">🐙</span>
+              <span class="font-black text-sm sm:text-base text-[#023E8A]">章魚博士</span>
+            </button>
+
+            <button type="button" onclick="selectAvatar('🐳')" data-avatar="🐳"
+              class="avatar-card btn-sub bg-[#EFF6FF] border-4 border-[#CBD5E1] rounded-3xl p-3 flex flex-col items-center">
+              <span class="text-4xl sm:text-5xl mb-1">🐳</span>
+              <span class="font-black text-sm sm:text-base text-[#023E8A]">鯨魚探險家</span>
+            </button>
+          </div>
+        </div>
+
+        <button onclick="enterOceanMap()"
+          class="btn-sub w-full py-4 rounded-2xl bg-gradient-to-r from-[#0077B6] to-[#00B4D8] text-white font-black text-xl sm:text-2xl border-3 border-[#1D3557] flex items-center justify-center gap-2.5">
+          <span>🤿</span>
+          <span>下潛！進入海洋世界海域地圖</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 畫面 2：五大海洋區域大地圖 -->
+    <section id="screen-map" class="hidden animate-pop w-full">
+      <!-- 潛艇深度進度與錯題特訓快捷列 -->
+      <div class="bg-white/95 rounded-3xl border-4 border-[#0077B6] p-4 sm:p-5 mb-6 shadow-lg">
+        <div class="flex flex-col lg:flex-row items-center justify-between gap-4 mb-3">
+          <div class="flex items-center gap-3.5">
+            <div id="map-avatar" class="w-16 h-16 rounded-2xl bg-[#CAF0F8] border-3 border-[#0096C7] flex items-center justify-center text-4xl shrink-0 animate-sub">
+              🐬
+            </div>
+            <div>
+              <h2 id="map-greeting" class="text-lg sm:text-xl font-black text-[#023E8A]">
+                歡迎下潛！選擇一座海域開始 50 題自主複習吧！
+              </h2>
+              <p class="text-xs sm:text-sm font-bold text-[#335C67]">
+                每座海域共 10 題，答錯會自動存入「🐚 錯題珍珠貝庫」；隨時可重練錯題直到全部淨化！
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-end">
+            <button onclick="startMistakePractice()" id="map-btn-practice-mistakes"
+              class="btn-sub bg-[#FF4D6D] hover:bg-[#E63946] text-white border-2 border-[#1D3557] px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base flex items-center gap-2">
+              <span>🚨</span>
+              <span>專攻錯題特訓 (<span id="map-mistake-count">0</span>題)</span>
+            </button>
+
+            <button onclick="openCertificate()"
+              class="btn-sub bg-[#FFD166] hover:bg-[#FFC300] text-[#1D3557] border-2 border-[#1D3557] px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base flex items-center gap-2">
+              <span>🏆</span>
+              <span>深海學習證書</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 潛艇下潛深度進度條 (0/50 -> 500m) -->
+        <div class="bg-[#F0F9FF] border-2 border-[#BAE6FD] rounded-2xl px-4 py-2.5">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-black text-[#023E8A] mb-1.5">
+            <span>🚤 潛艇探測深度：<span id="submarine-depth-text">0m / 500m</span></span>
+            <span>全海域掌握度：<span id="submarine-mastery-pct">0%</span>（<span id="submarine-solved-num">0</span>/50 題）</span>
+          </div>
+          <div class="w-full h-3.5 bg-white rounded-full overflow-hidden border border-[#90E0EF]">
+            <div id="submarine-depth-bar" class="h-full bg-gradient-to-r from-[#00B4D8] via-[#0077B6] to-[#06D6A0] transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 五大海洋區域卡片網格 -->
+      <div id="zones-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- 畫面 3：潛艇答題特訓艙 -->
+    <section id="screen-quiz" class="hidden animate-pop w-full max-w-4xl mx-auto">
+      <!-- 頂部狀態列 -->
+      <div class="bg-white/95 rounded-3xl border-4 border-[#0077B6] p-3.5 sm:p-4 mb-4 shadow-md flex flex-wrap items-center justify-between gap-3">
+        <button onclick="returnToMap()"
+          class="btn-sub bg-[#E0F7FA] hover:bg-[#B2EBF2] text-[#023E8A] border-2 border-[#0096C7] px-3.5 py-2 rounded-2xl font-black text-sm flex items-center gap-1.5">
+          <span>🗺️</span>
+          <span>返回海域地圖</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <span id="quiz-zone-icon" class="text-2xl sm:text-3xl">🪸</span>
+          <div>
+            <div id="quiz-zone-title" class="font-black text-base sm:text-lg text-[#023E8A]">珊瑚礁淺灘</div>
+            <div id="quiz-zone-sub" class="text-xs font-bold text-[#0077B6]">5-1 比的認識與前後項</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <span id="quiz-counter-badge" class="bg-[#023E8A] text-white px-3.5 py-1.5 rounded-full font-black text-xs sm:text-sm">
+            第 1 / 10 題
+          </span>
+        </div>
+      </div>
+
+      <!-- 題目主艙體卡片 -->
+      <div id="quiz-card" class="bg-white rounded-[2.2rem] border-4 border-[#1D3557] p-5 sm:p-7 shadow-xl relative">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="quiz-q-tag" class="bg-[#CAF0F8] text-[#023E8A] border-2 border-[#00B4D8] px-3.5 py-1 rounded-full font-black text-xs sm:text-sm">
+              題號 #Q01
+            </span>
+            <span id="quiz-mistake-warning" class="hidden bg-[#FFE0E6] text-[#C9184A] border-2 border-[#FF4D6D] px-3 py-1 rounded-full font-black text-xs">
+              🐚 錯題庫紀錄
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="toggleScratchpad()"
+              class="btn-sub bg-[#FEF9C3] hover:bg-[#FEF08A] text-[#854D0E] border-2 border-[#EAB308] px-3 py-1.5 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-1">
+              <span>✏️</span>
+              <span>計算紙</span>
+            </button>
+
+            <button onclick="toggleHint()"
+              class="btn-sub bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] border-2 border-[#22C55E] px-3.5 py-1.5 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-1">
+              <span>💡</span>
+              <span>海洋提示錦囊</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 海洋提示錦囊框 -->
+        <div id="hint-box" class="hidden mb-5 bg-[#F0FDF4] border-3 border-dashed border-[#22C55E] rounded-2xl p-4 text-sm sm:text-base text-[#14532D] font-bold">
+          <div class="flex items-start gap-2.5">
+            <span class="text-2xl shrink-0">💡</span>
+            <div>
+              <div class="font-black text-[#15803D] mb-0.5">海洋提示錦囊：</div>
+              <div id="hint-text" class="leading-relaxed"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 幾何圖示或情境圖區 -->
+        <div id="quiz-visual" class="hidden mb-4 flex justify-center"></div>
+
+        <!-- 題目文字區 -->
+        <div class="mb-6 bg-[#F8FDFF] border-2 border-[#BAE6FD] rounded-2xl p-4 sm:p-5">
+          <div id="quiz-question-text" class="text-lg sm:text-2xl font-black text-[#1D3557] leading-loose">
+            題目載入中...
+          </div>
+        </div>
+
+        <!-- 四個選項按鈕 -->
+        <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 mb-4"></div>
+
+        <!-- 即時作答回饋與詳細算式解析區 -->
+        <div id="feedback-box" class="hidden mt-5 rounded-3xl border-3 p-4 sm:p-5 animate-pop">
+          <div class="flex items-start gap-3">
+            <div id="feedback-emoji" class="text-3xl sm:text-4xl shrink-0">🎉</div>
+            <div class="flex-1 min-w-0">
+              <h4 id="feedback-title" class="text-lg sm:text-xl font-black mb-1">答對了！</h4>
+              <div id="feedback-explanation" class="text-sm sm:text-base font-bold leading-loose bg-white/95 p-3.5 sm:p-4 rounded-2xl border border-black/10 mt-2">
+                詳解內容
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex justify-end">
+            <button id="btn-next-q" onclick="nextQuestion()"
+              class="btn-sub bg-[#0077B6] hover:bg-[#023E8A] text-white border-2 border-[#1D3557] px-6 py-3 rounded-2xl font-black text-base sm:text-lg flex items-center gap-2">
+              <span id="btn-next-q-text">下一題</span>
+              <span>➡️</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 畫面 4：深海探險家結算證書 -->
+    <section id="screen-certificate" class="hidden animate-pop max-w-3xl mx-auto w-full">
+      <div class="bg-white rounded-[2.2rem] border-8 border-double border-[#0077B6] p-5 sm:p-9 shadow-2xl relative overflow-hidden">
+        <div class="text-center border-b-2 border-dashed border-[#90E0EF] pb-5 mb-6">
+          <div class="inline-flex items-center gap-2 bg-[#CAF0F8] text-[#023E8A] px-4 py-1 rounded-full font-black text-xs sm:text-sm mb-2">
+            <span>🏅</span>
+            <span>南一版國小數學 6 上第 5 單元・比和比值 50 題認證</span>
+            <span>🏅</span>
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-black text-[#023E8A] tracking-wide">
+            深海探險家結算證書
+          </h2>
+        </div>
+
+        <!-- 學生資料與總成績 -->
+        <div class="bg-[#F0F9FF] border-3 border-[#90E0EF] rounded-3xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="cert-avatar" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white border-3 border-[#0096C7] flex items-center justify-center text-4xl sm:text-5xl shrink-0">
+              🐬
+            </div>
+            <div>
+              <div class="text-xs font-extrabold text-[#0077B6]">探險家資料</div>
+              <div class="text-xl sm:text-2xl font-black text-[#023E8A]">
+                <span id="cert-class-seat">六年級</span>　<span id="cert-name">蔚藍探險家</span>
+              </div>
+              <div class="text-xs sm:text-sm font-bold text-[#335C67] mt-0.5">
+                結算日期：<span id="cert-date">2026/12/03</span> ｜ 剩餘錯題：<span id="cert-mistake-num" class="text-[#E63946] font-black">0</span> 題
+              </div>
+            </div>
+          </div>
+
+          <div class="text-center bg-white px-5 py-3 rounded-2xl border-2 border-[#0096C7] shrink-0">
+            <div class="text-xs font-extrabold text-[#0077B6]">總答對率 / 通過題數</div>
+            <div class="text-2xl sm:text-3xl font-black text-[#023E8A]">
+              <span id="cert-accuracy-pct">0%</span> <span class="text-sm text-[#64748B]">(<span id="cert-solved">0</span>/50)</span>
+            </div>
+            <div id="cert-rank" class="text-xs font-black text-[#0096C7] mt-0.5">見習潛艇員</div>
+          </div>
+        </div>
+
+        <!-- 五大海域掌握度明細 -->
+        <div class="mb-6">
+          <h3 class="font-black text-base sm:text-lg text-[#023E8A] mb-3 flex items-center gap-2">
+            <span>📊</span>
+            <span>五大海域掌握度紀錄</span>
+          </h3>
+          <div id="cert-zones-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 截圖交作業提醒 -->
+        <div class="bg-[#FEF9C3] border-3 border-dashed border-[#EAB308] rounded-2xl p-4 mb-6 flex items-start gap-3">
+          <span class="text-2xl sm:text-3xl shrink-0">📸</span>
+          <div class="text-xs sm:text-sm font-black text-[#854D0E] leading-relaxed">
+            交作業小提醒：請將「🐚 錯題珍珠貝庫」中的錯題特訓淨化後，直接使用平板「螢幕截圖」此結算證書畫面交給老師檢查喔！
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <button onclick="openMistakeBank()"
+            class="btn-sub bg-[#FF4D6D] text-white border-2 border-[#1D3557] px-4 py-3 rounded-2xl font-black text-sm sm:text-base flex items-center gap-1.5">
+            <span>🐚</span>
+            <span>查看錯題珍珠貝庫</span>
+          </button>
+          <button onclick="returnToMap()"
+            class="btn-sub bg-[#0077B6] text-white border-2 border-[#1D3557] px-5 py-3 rounded-2xl font-black text-sm sm:text-base flex items-center gap-1.5">
+            <span>🗺️</span>
+            <span>返回海域地圖</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 🐚 錯題珍珠貝庫 (Mistake Bank Modal) ==================== -->
+  <div id="mistake-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-[2rem] border-4 border-[#FF4D6D] w-full max-w-4xl max-h-[88vh] shadow-2xl flex flex-col overflow-hidden animate-pop">
+      <div class="bg-gradient-to-r from-[#FFF0F3] to-[#FFE0E6] px-4 sm:px-6 py-4 border-b-2 border-[#FF4D6D] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl">🐚</span>
+          <div>
+            <h3 class="font-black text-lg sm:text-xl text-[#A4133C]">
+              錯題珍珠貝庫（待淨化：<span id="modal-mistake-total">0</span> 題）
+            </h3>
+            <p class="text-xs sm:text-sm font-bold text-[#C9184A]">
+              答錯的題目會自動收錄在這裡！在「專攻錯題特訓」中答對即可顯示「✨ 珍珠淨化成功！」並自動移出。
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="startMistakePractice()" id="modal-btn-start-practice"
+            class="btn-sub bg-[#FF4D6D] hover:bg-[#E63946] text-white border-2 border-[#1D3557] px-4 py-2 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-1.5">
+            <span>🚨</span>
+            <span>專攻錯題特訓</span>
+          </button>
+          <button onclick="closeMistakeBank()"
+            class="btn-sub bg-white hover:bg-gray-100 text-[#1D3557] border-2 border-gray-300 px-3.5 py-2 rounded-2xl font-black text-xs sm:text-sm">
+            ✖️ 關閉
+          </button>
+        </div>
+      </div>
+
+      <!-- 海域篩選分頁與複製清單 -->
+      <div class="bg-[#FFF8FA] px-4 py-2.5 border-b border-[#FFCCD5] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div id="mistake-filter-tabs" class="flex overflow-x-auto gap-1.5"></div>
+        <button onclick="copyMistakesSummary()"
+          class="text-xs font-black bg-white hover:bg-gray-50 text-[#023E8A] border-2 border-[#90E0EF] px-3 py-1.5 rounded-xl shrink-0">
+          📋 複製錯題清單
+        </button>
+      </div>
+
+      <!-- 錯題卡片列表 -->
+      <div id="mistake-list-container" class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 bg-[#FFFDFD]"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ✏️ 平板海藍方格電子計算紙 Modal ==================== -->
+  <div id="scratchpad-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl border-4 border-[#0077B6] w-full max-w-3xl shadow-2xl flex flex-col overflow-hidden animate-pop">
+      <div class="bg-[#E0F7FA] px-4 py-3 border-b-2 border-[#0077B6] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">✏️</span>
+          <div>
+            <h3 class="font-black text-base sm:text-lg text-[#023E8A]">海藍方格電子計算紙</h3>
+            <p class="text-xs font-bold text-[#0077B6]">支援手指／觸控筆畫線、切換筆刷顏色、橡皮擦與清除重畫</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="pen-navy" onclick="setPenTool('#1D3557', 'pen-navy')" class="tool-btn w-8 h-8 rounded-full bg-[#1D3557] border-2 border-white shadow ring-3 ring-[#00B4D8]" title="深藍筆"></button>
+          <button id="pen-red" onclick="setPenTool('#E63946', 'pen-red')" class="tool-btn w-8 h-8 rounded-full bg-[#E63946] border-2 border-white shadow" title="紅筆"></button>
+          <button id="pen-blue" onclick="setPenTool('#0077B6', 'pen-blue')" class="tool-btn w-8 h-8 rounded-full bg-[#0077B6] border-2 border-white shadow" title="海藍筆"></button>
+          <button id="tool-eraser" onclick="activateEraser()" class="tool-btn btn-sub bg-white hover:bg-gray-100 text-[#1D3557] border-2 border-[#94A3B8] px-2.5 py-1 rounded-xl font-black text-xs">
+            🧽 橡皮擦
+          </button>
+          <button onclick="clearScratchpad()"
+            class="btn-sub bg-[#FFE0E6] text-[#C9184A] border-2 border-[#FF4D6D] px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm">
+            🗑️ 清除重畫
+          </button>
+          <button onclick="toggleScratchpad()"
+            class="btn-sub bg-white text-[#1D3557] border-2 border-gray-300 px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm">
+            ✖️ 關閉
+          </button>
+        </div>
+      </div>
+      <div id="scratchpad-container" class="w-full h-[55vh] sm:h-[60vh] relative">
+        <canvas id="scratchpad-canvas" class="ocean-grid-canvas w-full h-full block"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 友善 Toast 提示框（取代 alert） -->
+  <div id="toast-box" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#023E8A] text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm sm:text-base flex items-center gap-2 animate-pop">
+    <span>🫧</span>
+    <span id="toast-text">提示訊息</span>
+  </div>
+
+  <!-- ==================== JavaScript 完整 50 題南一 6 上第 5 單元題庫與錯題引擎 ==================== -->
+  <script>
+    // ==================== 1. 分數 HTML 排版輔助函式 (.frac) ====================
+    function f(num, den, whole = null) {
+      const fracHtml = `<span class="frac"><span class="frac-num">${num}</span><span class="frac-den">${den}</span></span>`;
+      if (whole !== null) {
+        return `<span class="mixed-num"><span>${whole}</span>${fracHtml}</span>`;
+      }
+      return fracHtml;
+    }
+
+    // ==================== 2. 海洋氣泡背景生成 ====================
+    (function createOceanBubbles() {
+      const layer = document.getElementById('bubbles-layer');
+      for (let i = 0; i < 16; i++) {
+        const b = document.createElement('div');
+        b.className = 'ocean-bubble';
+        const size = Math.floor(Math.random() * 24) + 10;
+        b.style.width = `${size}px`;
+        b.style.height = `${size}px`;
+        b.style.left = `${Math.random() * 98}%`;
+        b.style.animationDuration = `${Math.random() * 8 + 7}s`;
+        b.style.animationDelay = `${Math.random() * 6}s`;
+        layer.appendChild(b);
+      }
+    })();
+
+    // ==================== 3. Web Audio API 輕快海洋音效 ====================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) {
+        initAudio();
+        playTone(587.33, 'sine', 0.1, 0);
+      }
+    }
+
+    function playTone(freq, type, duration, delay = 0, gainVal = 0.15) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playBubbleClick() {
+      playTone(680, 'sine', 0.08, 0, 0.12);
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 'triangle', 0.14, 0, 0.2);
+      playTone(659.25, 'triangle', 0.14, 0.09, 0.2);
+      playTone(783.99, 'triangle', 0.26, 0.18, 0.22);
+    }
+
+    function playWrongSound() {
+      playTone(300, 'sine', 0.18, 0, 0.18);
+      playTone(240, 'sine', 0.25, 0.14, 0.18);
+    }
+
+    // ==================== 4. 五大海洋區域與完整 50 題南一 6 上第 5 單元題庫 ====================
+    const OCEAN_ZONES = [
+      {
+        id: 'zone1',
+        name: '珊瑚礁淺灘',
+        subtitle: '5-1 比的認識、讀寫法與前後項',
+        icon: '🪸',
+        cardBg: 'bg-[#FFF5F7]',
+        cardBorder: 'border-[#FF758F]',
+        badgeStyle: 'bg-[#FFE0E6] text-[#A4133C]',
+        description: '認識「:」符號、前項與後項的順序關係，以及圖形邊長比、周長比與面積比。'
+      },
+      {
+        id: 'zone2',
+        name: '海豚陽光灣',
+        subtitle: '5-2 比值的意義與計算（分數與小數）',
+        icon: '🐬',
+        cardBg: 'bg-[#F0F9FF]',
+        cardBorder: 'border-[#0096C7]',
+        badgeStyle: 'bg-[#CAF0F8] text-[#023E8A]',
+        description: '掌握「前項 ÷ 後項 ＝ 比值」，熟練分數與小數比值、單價與含量／濃度／密度比值。'
+      },
+      {
+        id: 'zone3',
+        name: '海龜洋流帶',
+        subtitle: '5-3 相等的比與最簡單整數比',
+        icon: '🐢',
+        cardBg: 'bg-[#F0FDF4]',
+        cardBorder: 'border-[#10B981]',
+        badgeStyle: 'bg-[#D1FAE5] text-[#065F46]',
+        description: '運用擴分與約分找相等的比、互質觀念，將整數、分數、帶分數與小數比化為最簡單整數比。'
+      },
+      {
+        id: 'zone4',
+        name: '鯨魚深海溝',
+        subtitle: '5-4 比的應用（比例式與總量分配）',
+        icon: '🐋',
+        cardBg: 'bg-[#EFF6FF]',
+        cardBorder: 'border-[#3B82F6]',
+        badgeStyle: 'bg-[#DBEAFE] text-[#1E40AF]',
+        description: '運用相等的比求未知數 □，並解決食鹽水、緞帶裁剪、花圃分區、無尾熊睡眠時間等應用題。'
+      },
+      {
+        id: 'zone5',
+        name: '亞特蘭提斯遺跡',
+        subtitle: '綜合進階與資優思考大挑戰',
+        icon: '🏛️',
+        cardBg: 'bg-[#FAF5FF]',
+        cardBorder: 'border-[#8B5CF6]',
+        badgeStyle: 'bg-[#EDE9FE] text-[#5B21B6]',
+        description: '挑戰學力檢測題型、長方形周長反推面積、單向人數變動比例，以及煮麵食量比資優思考題！'
+      }
+    ];
+
+    const QUESTIONS_50 = [
+      // ==================== 第一關：珊瑚礁淺灘 (5-1 比的認識, 10題) ====================
+      {
+        id: 'Q01', zoneId: 'zone1',
+        question: '土耳其紅茶是用 1 杯濃茶和 2 杯開水調配成的，請問「濃茶杯數對開水杯數的比」怎麼記？前項是多少？',
+        options: ['記作 1 : 2，前項是 1', '記作 2 : 1，前項是 2', '記作 1 : 3，前項是 1', '記作 2 : 3，前項是 2'],
+        answer: '記作 1 : 2，前項是 1',
+        hint: '「A 對 B 的比」要寫成 A : B，排在「:」左邊的數字叫做前項！',
+        explanation: '濃茶（1 杯）在前、開水（2 杯）在後，濃茶對開水的比記作 1 : 2，前項是 1，後項是 2。'
+      },
+      {
+        id: 'Q02', zoneId: 'zone1',
+        question: '烹煮濃茶需要 90 毫升的水和 3 公克的茶葉。請問「茶葉重量對水量」的比怎麼記？',
+        options: ['3 : 90', '90 : 3', '3 : 93', '90 : 93'],
+        answer: '3 : 90',
+        hint: '比的前項與後項順序不能顛倒！題目問的是「茶葉重量（3 公克）」對「水量（90 毫升）」。',
+        explanation: '茶葉重量（3 公克）在前項，水量（90 毫升）在後項，記作 3 : 90。'
+      },
+      {
+        id: 'Q03', zoneId: 'zone1',
+        question: '阿志買了一盒土耳其軟糖，裡面有 8 塊原味和 4 塊玫瑰口味。下列哪一個敘述是<strong>正確</strong>的？',
+        options: [
+          '玫瑰口味對原味數量的比是 4 : 8，前項是 4',
+          '玫瑰口味對原味數量的比是 8 : 4，前項是 8',
+          '原味對全部軟糖數量的比是 8 : 4，後項是 4',
+          '「8 : 4」和「4 : 8」代表完全相同的意思'
+        ],
+        answer: '玫瑰口味對原味數量的比是 4 : 8，前項是 4',
+        hint: '玫瑰口味有 4 塊、原味有 8 塊；「比」的前後項位置不可隨便交換。',
+        explanation: '玫瑰口味 4 塊、原味 8 塊，玫瑰口味對原味數量的比是 4 : 8，前項是 4，後項是 8。'
+      },
+      {
+        id: 'Q04', zoneId: 'zone1',
+        question: '花園裡有 32 朵鬱金香和 21 朵百合花，請問「鬱金香對百合花的數量比」讀作什麼？後項是多少？',
+        options: [
+          '讀作三十二比二十一，後項是 21',
+          '讀作二十一比三十二，後項是 32',
+          '讀作三十二比二十一，後項是 32',
+          '讀作三十二分之二十一，後項是 21'
+        ],
+        answer: '讀作三十二比二十一，後項是 21',
+        hint: '32 : 21 讀作「三十二比二十一」，「:」右邊的數是後項。',
+        explanation: '鬱金香對百合花的數量比是 32 : 21，讀作「三十二比二十一」，前項是 32，後項是 21。'
+      },
+      {
+        id: 'Q05', zoneId: 'zone1',
+        question: '弟弟的體重是 16 公斤，哥哥的體重是 25 公斤。請問「哥哥對弟弟的體重比」是下列哪一個？',
+        options: ['25 : 16', '16 : 25', '25 : 41', '16 : 41'],
+        answer: '25 : 16',
+        hint: '題目問「哥哥」對「弟弟」，哥哥體重 25 公斤排在前項。',
+        explanation: '哥哥體重 25 公斤，弟弟體重 16 公斤，哥哥對弟弟的體重比為 25 : 16。'
+      },
+      {
+        id: 'Q06', zoneId: 'zone1',
+        question: '甲班有男生 14 人、女生 14 人；乙班有男生 15 人、女生 12 人。請問「乙班總人數對甲班總人數的比」是多少？',
+        options: ['27 : 28', '28 : 27', '15 : 14', '12 : 14'],
+        answer: '27 : 28',
+        hint: '先算乙班總人數（15＋12＝27）與甲班總人數（14＋14＝28）。',
+        explanation: '乙班總人數 = 15 + 12 = 27（人），甲班總人數 = 14 + 14 = 28（人），乙班總人數對甲班總人數的比是 27 : 28。'
+      },
+      {
+        id: 'Q07', zoneId: 'zone1',
+        question: '承上題，乙班有男生 15 人、女生 12 人，請問「乙班男生人數對乙班總人數的比」前項與後項分別是多少？',
+        options: ['前項是 15，後項是 27', '前項是 15，後項是 12', '前項是 27，後項是 15', '前項是 12，後項是 27'],
+        answer: '前項是 15，後項是 27',
+        hint: '乙班男生 15 人，乙班總人數是 15 ＋ 12 ＝ 27 人。',
+        explanation: '乙班男生對乙班總人數的比是 15 : 27，前項是 15，後項是 27。'
+      },
+      {
+        id: 'Q08', zoneId: 'zone1',
+        question: '佳倫用 200 毫升開水沖泡 15 公克咖啡粉，孝翔用 800 毫升開水沖泡 60 公克咖啡粉。請問「佳倫的開水對孝翔的開水」的比是多少？',
+        options: ['200 : 800', '15 : 60', '200 : 15', '800 : 60'],
+        answer: '200 : 800',
+        hint: '比的是兩人的「開水量」，分別是 200 毫升與 800 毫升。',
+        explanation: '佳倫的開水（200 毫升）對孝翔的開水（800 毫升）的比是 200 : 800。'
+      },
+      {
+        id: 'Q09', zoneId: 'zone1',
+        visual: `<svg viewBox="0 0 220 95" class="h-24"><rect x="20" y="15" width="60" height="60" fill="#BAE6FD" stroke="#023E8A" stroke-width="3"/><text x="50" y="50" text-anchor="middle" font-weight="900" fill="#023E8A">甲 6m</text><rect x="120" y="35" width="40" height="40" fill="#FDE68A" stroke="#023E8A" stroke-width="3"/><text x="140" y="60" text-anchor="middle" font-weight="900" font-size="12" fill="#023E8A">乙 4m</text></svg>`,
+        question: '正方形甲邊長 6 公尺，正方形乙邊長 4 公尺。請問「乙對甲的周長比」是多少？',
+        options: ['16 : 24', '24 : 16', '4 : 6', '16 : 36'],
+        answer: '16 : 24',
+        hint: '正方形周長 ＝ 邊長 × 4！乙周長 4×4＝16，甲周長 6×4＝24。',
+        explanation: '乙周長 = 4 × 4 = 16（公尺），甲周長 = 6 × 4 = 24（公尺），乙對甲的周長比是 16 : 24。'
+      },
+      {
+        id: 'Q10', zoneId: 'zone1',
+        question: '承上題，正方形甲的邊長是 6 公尺，請問「甲的周長對甲的面積比」是多少？',
+        options: ['24 : 36', '6 : 36', '36 : 24', '24 : 12'],
+        answer: '24 : 36',
+        hint: '甲周長 ＝ 6 × 4 ＝ 24（公尺）；甲面積 ＝ 6 × 6 ＝ 36（平方公尺）。',
+        explanation: '甲周長是 24，甲面積是 36，甲的周長對甲的面積比是 24 : 36。'
+      },
+
+      // ==================== 第二關：海豚陽光灣 (5-2 比值計算, 10題) ====================
+      {
+        id: 'Q11', zoneId: 'zone2',
+        question: '一盒原子筆有 4 枝藍筆和 1 枝紅筆，「藍筆枝數對紅筆枝數的比」是 4 : 1，請問它的比值是多少？',
+        options: ['4', f(1, 4), '5', '1'],
+        answer: '4',
+        hint: '比值 ＝ 前項 ÷ 後項！4 ÷ 1 ＝ 4。',
+        explanation: '比值 = 前項 ÷ 後項 = 4 ÷ 1 = 4。'
+      },
+      {
+        id: 'Q12', zoneId: 'zone2',
+        question: '花店舉辦活動，每買 5 朵康乃馨贈送 2 朵百合花。請問「百合花數量對康乃馨數量的比值」是多少？',
+        options: [f(2, 5), f(5, 2), f(2, 7), f(5, 7)],
+        answer: f(2, 5),
+        hint: '百合花（2 朵）對康乃馨（5 朵），比值是 2 ÷ 5 ＝ 2/5。',
+        explanation: '百合花數量對康乃馨數量的比是 2 : 5，比值 = 2 ÷ 5 = 2/5。'
+      },
+      {
+        id: 'Q13', zoneId: 'zone2',
+        question: '超商泡麵特價，5 包泡麵賣 39 元。請問「泡麵價錢對包數的比值」用小數表示是多少？',
+        options: ['7.8', '3.9', '0.78', '5.39'],
+        answer: '7.8',
+        hint: '價錢（39 元）對包數（5 包）的比值 ＝ 39 ÷ 5。',
+        explanation: '39 ÷ 5 = 7.8（代表平均 1 包泡麵 7.8 元）。'
+      },
+      {
+        id: 'Q14', zoneId: 'zone2',
+        question: '一盒煎餅有 25 個，其中 10 個是花生口味。請問「花生口味個數對整盒個數的比值」是多少？',
+        options: [`${f(2, 5)}（或 0.4）`, `${f(5, 2)}（或 2.5）`, `${f(2, 3)}`, `${f(10, 15)}`],
+        answer: `${f(2, 5)}（或 0.4）`,
+        hint: '10 ÷ 25 ＝ 10/25，分子與分母同除以 5 約分成最簡分數！',
+        explanation: '10 ÷ 25 = 10/25 = 2/5（或化成小數 0.4）。'
+      },
+      {
+        id: 'Q15', zoneId: 'zone2',
+        question: '環保回收活動，每 2 公斤廢電池可換 32 元抵用金。請問「廢電池重量對抵用金的比值」是多少？',
+        options: [f(1, 16), '16', f(1, 32), f(2, 30)],
+        answer: f(1, 16),
+        hint: '重量（2 公斤）對抵用金（32 元），比值 ＝ 2 ÷ 32，記得約分！',
+        explanation: '2 ÷ 32 = 2/32 = 1/16（或 0.0625）。'
+      },
+      {
+        id: 'Q16', zoneId: 'zone2',
+        question: '前進國小全校有 1200 人，女生有 720 人。請問「女生人數對全校人數的比值」是多少？',
+        options: [f(3, 5), f(5, 3), f(3, 2), f(2, 5)],
+        answer: f(3, 5),
+        hint: '720 ÷ 1200 ＝ 72/120，再用 24 約分。',
+        explanation: '720 ÷ 1200 = 720/1200 = 3/5（或 0.6）。'
+      },
+      {
+        id: 'Q17', zoneId: 'zone2',
+        question: '一杯奶茶賣 30 元，一瓶鮮奶賣 75 元。請問「一杯奶茶價錢對一瓶鮮奶價錢的比值」是多少？',
+        options: [f(2, 5), f(5, 2), f(3, 7), f(1, 3)],
+        answer: f(2, 5),
+        hint: '30 ÷ 75 ＝ 30/75，同除以 15 約分。',
+        explanation: '30 ÷ 75 = 30/75 = 2/5（或 0.4）。'
+      },
+      {
+        id: 'Q18', zoneId: 'zone2',
+        question: '8 個網球賣 250 元，請問「網球的價錢對個數的比值」是多少？',
+        options: [`${f(125, 4)}（或 31.25）`, `${f(4, 125)}`, '31.5', '32.25'],
+        answer: `${f(125, 4)}（或 31.25）`,
+        hint: '價錢（250 元）對個數（8 個），比值 ＝ 250 ÷ 8。',
+        explanation: '250 ÷ 8 = 250/8 = 125/4 = 31.25。'
+      },
+      {
+        id: 'Q19', zoneId: 'zone2',
+        question: '10 公升的水銀重 136 公斤，請問「水銀重量對水銀液量的比值」是多少？',
+        options: [`${f(68, 5)}（或 13.6）`, `${f(5, 68)}`, '1.36', '1360'],
+        answer: `${f(68, 5)}（或 13.6）`,
+        hint: '重量（136 公斤）對液量（10 公升），比值 ＝ 136 ÷ 10。',
+        explanation: '136 ÷ 10 = 136/10 = 68/5 = 13.6。'
+      },
+      {
+        id: 'Q20', zoneId: 'zone2',
+        visual: `<svg viewBox="0 0 240 95" class="h-24"><polygon points="20,80 100,80 20,20" fill="#BAE6FD" stroke="#023E8A" stroke-width="2.5"/><text x="45" y="65" font-weight="900" font-size="13" fill="#023E8A">A</text><text x="60" y="92" font-size="11" font-weight="700" fill="#023E8A">底12 高9</text><polygon points="140,80 193,80 140,40" fill="#FDE68A" stroke="#023E8A" stroke-width="2.5"/><text x="155" y="70" font-weight="900" font-size="13" fill="#023E8A">B</text><text x="165" y="92" font-size="11" font-weight="700" fill="#023E8A">底8 高6</text></svg>`,
+        question: '直角三角形 A（底 12cm、高 9cm）與直角三角形 B（底 8cm、高 6cm），請問「B 面積對 A 面積的比值」是多少？（注意前後項顛倒互為倒數關係）',
+        options: [f(4, 9), f(9, 4), f(2, 3), f(3, 2)],
+        answer: f(4, 9),
+        hint: 'A 面積 12×9÷2＝54，B 面積 8×6÷2＝24；B 對 A 比值為 24÷54（恰為 A 對 B 比值 9/4 的倒數）。',
+        explanation: 'A 面積 = 12 × 9 ÷ 2 = 54，B 面積 = 8 × 6 ÷ 2 = 24。B 面積對 A 面積的比值 = 24 ÷ 54 = 4/9。'
+      },
+
+      // ==================== 第三關：海龜洋流帶 (5-3 相等的比與最簡單整數比, 10題) ====================
+      {
+        id: 'Q21', zoneId: 'zone3',
+        question: '楊桃原汁對水的用量比是 18 : 42。下列哪一個比與 18 : 42 是<strong>相等的比</strong>？',
+        options: ['3 : 7', '9 : 20', '6 : 12', '2 : 7'],
+        answer: '3 : 7',
+        hint: '比值相等就是相等的比！把 18 和 42 同時除以最大公因數 6。',
+        explanation: '18 : 42 = (18 ÷ 6) : (42 ÷ 6) = 3 : 7，兩者比值都是 3/7。'
+      },
+      {
+        id: 'Q22', zoneId: 'zone3',
+        question: '下列四個都是相等的比，請問哪一個是<strong>最簡單整數比</strong>（前項和後項互質）？',
+        options: ['2 : 5', '6 : 15', '10 : 25', '16 : 40'],
+        answer: '2 : 5',
+        hint: '兩個數的最大公因數是 1 稱為「互質」，前項與後項互質的比就是最簡單整數比！',
+        explanation: '2 與 5 互質（最大公因數為 1），所以 2 : 5 是最簡單整數比。'
+      },
+      {
+        id: 'Q23', zoneId: 'zone3',
+        question: '用 12 公升黃色油漆和 16 公升藍色油漆調成綠色油漆，把「黃色油漆對藍色油漆的比」化為<strong>最簡單整數比</strong>是多少？',
+        options: ['3 : 4', '4 : 3', '6 : 8', '2 : 3'],
+        answer: '3 : 4',
+        hint: '12 和 16 的最大公因數是 4，前項和後項同時除以 4。',
+        explanation: '12 : 16 = (12 ÷ 4) : (16 ÷ 4) = 3 : 4。'
+      },
+      {
+        id: 'Q24', zoneId: 'zone3',
+        question: `把分數比「${f(3, 4)} : ${f(2, 3)}」化為<strong>最簡單整數比</strong>是多少？`,
+        options: ['9 : 8', '8 : 9', '6 : 12', '3 : 2'],
+        answer: '9 : 8',
+        hint: '通分為 9/12 : 8/12，再同乘以 12 化成整數比！',
+        explanation: '3/4 : 2/3 = 9/12 : 8/12 = (9/12 × 12) : (8/12 × 12) = 9 : 8。'
+      },
+      {
+        id: 'Q25', zoneId: 'zone3',
+        question: `把帶分數比「${f(3, 10)} : ${f(1, 2, 1)}」化為<strong>最簡單整數比</strong>是多少？`,
+        options: ['1 : 5', '3 : 15', '3 : 5', '2 : 5'],
+        answer: '1 : 5',
+        hint: '先將帶分數 1 又 1/2 化為假分數 3/2，同乘以 10 得 3 : 15，再約分為最簡單整數比！',
+        explanation: '3/10 : 1又1/2 = 3/10 : 3/2 = 3 : 15 = 1 : 5。'
+      },
+      {
+        id: 'Q26', zoneId: 'zone3',
+        question: '把小數比「1.6 : 5.6」化為<strong>最簡單整數比</strong>是多少？',
+        options: ['2 : 7', '16 : 56', '4 : 14', '8 : 28'],
+        answer: '2 : 7',
+        hint: '先同乘以 10 變成 16 : 56，再同除以最大公因數 8！',
+        explanation: '1.6 : 5.6 = (1.6 × 10) : (5.6 × 10) = 16 : 56 = 2 : 7。'
+      },
+      {
+        id: 'Q27', zoneId: 'zone3',
+        question: '把小數比「0.75 : 2.1」化為<strong>最簡單整數比</strong>是多少？',
+        options: ['5 : 14', '75 : 210', '15 : 42', '25 : 70'],
+        answer: '5 : 14',
+        hint: '0.75 有兩位小數，同乘以 100 變成 75 : 210，再同除以 15！',
+        explanation: '0.75 : 2.1 = 75 : 210 = (75 ÷ 15) : (210 ÷ 15) = 5 : 14。'
+      },
+      {
+        id: 'Q28', zoneId: 'zone3',
+        question: `把帶分數比「${f(4, 7, 1)} : ${f(3, 5, 6)}」化為<strong>最簡單整數比</strong>是多少？`,
+        options: ['5 : 21', '55 : 231', '11 : 33', '1 : 3'],
+        answer: '5 : 21',
+        hint: '先化成假分數 11/7 : 33/5，同乘以 35 得 55 : 231，再同除以 11 約分。',
+        explanation: '1又4/7 : 6又3/5 = 11/7 : 33/5 = 55 : 231 = 5 : 21。'
+      },
+      {
+        id: 'Q29', zoneId: 'zone3',
+        question: '小明在甲地花 168 元買 6 公升汽油，在乙地花 252 元買 9 公升汽油。兩地費用對汽油量的<strong>最簡單整數比</strong>都是多少？單價相同嗎？',
+        options: ['都是 28 : 1，單價相同', '都是 1 : 28，單價相同', '28 : 1 和 27 : 1，單價不同', '都是 14 : 1，單價相同'],
+        answer: '都是 28 : 1，單價相同',
+        hint: '168 ÷ 6 ＝ 28，252 ÷ 9 ＝ 28，比值相同代表單價相同！',
+        explanation: '甲地 168 : 6 = 28 : 1，乙地 252 : 9 = 28 : 1，比值皆為 28，單價相同。'
+      },
+      {
+        id: 'Q30', zoneId: 'zone3',
+        question: '有一張海報長 135 公分、寬 95 公分，這張海報的「長對寬的比」化為<strong>最簡單整數比</strong>是多少？',
+        options: ['27 : 19', '19 : 27', '135 : 95', '25 : 19'],
+        answer: '27 : 19',
+        hint: '135 和 95 同除以最大公因數 5。',
+        explanation: '135 : 95 = (135 ÷ 5) : (95 ÷ 5) = 27 : 19。'
+      },
+
+      // ==================== 第四關：鯨魚深海溝 (5-4 比的應用, 10題) ====================
+      {
+        id: 'Q31', zoneId: 'zone4',
+        question: '班上的女生對男生的人數比是 4 : 5，已知女生有 12 個人，請問男生有幾個人？',
+        options: ['15 個', '9 個', '16 個', '20 個'],
+        answer: '15 個',
+        hint: '4 : 5 ＝ 12 : □，前項 12 ÷ 4 ＝ 3 倍，後項 5 × 3 ＝ 15。',
+        explanation: '4 : 5 = 12 : □，12 ÷ 4 = 3，□ = 5 × 3 = 15（個）。'
+      },
+      {
+        id: 'Q32', zoneId: 'zone4',
+        question: '小菱煮一壺厚奶茶，牛奶對紅茶的比是 3 : 6，已知紅茶用了 540 毫升，請問牛奶用了幾毫升？',
+        options: ['270 毫升', '1080 毫升', '180 毫升', '360 毫升'],
+        answer: '270 毫升',
+        hint: '3 : 6 ＝ □ : 540，540 ÷ 6 ＝ 90，□ ＝ 3 × 90 ＝ 270。',
+        explanation: '3 : 6 = □ : 540，540 ÷ 6 = 90，□ = 3 × 90 = 270（毫升）。'
+      },
+      {
+        id: 'Q33', zoneId: 'zone4',
+        question: '算算看，在相等的比「4 : 3 ＝ 2 : □」中，□ 是多少？',
+        options: [`${f(1, 2, 1)}（或 1.5）`, '6', '1', `${f(2, 3)}`],
+        answer: `${f(1, 2, 1)}（或 1.5）`,
+        hint: '2 ÷ 4 ＝ 1/2，□ ＝ 3 × 1/2 ＝ 3/2 ＝ 1 又 1/2（1.5）。',
+        explanation: '2 ÷ 4 = 1/2，□ = 3 × 1/2 = 3/2 = 1又1/2（或 1.5）。'
+      },
+      {
+        id: 'Q34', zoneId: 'zone4',
+        question: '阿駿調配食鹽水，食鹽對水的重量比是 3 : 17。若調製了 <strong>100 公克的食鹽水</strong>，他用了幾公克的食鹽？',
+        options: ['15 公克', '85 公克', '30 公克', '17 公克'],
+        answer: '15 公克',
+        hint: '食鹽水全部有 3 ＋ 17 ＝ 20 份，食鹽佔全部的 3/20！',
+        explanation: '3 + 17 = 20，食鹽重量 = 100 × 3/20 = 15（公克），水有 85 公克。'
+      },
+      {
+        id: 'Q35', zoneId: 'zone4',
+        question: '把一條長 35 公分的緞帶剪成兩條，長度的比是 3 : 4，請問這兩條緞帶各長幾公分？',
+        options: ['15 公分、20 公分', '12 公分、23 公分', '14 公分、21 公分', '10 公分、25 公分'],
+        answer: '15 公分、20 公分',
+        hint: '全長 35 公分成 3 ＋ 4 ＝ 7 份，每份 5 公分。',
+        explanation: '3 + 4 = 7。短段：35 × 3/7 = 15（公分）；長段：35 × 4/7 = 20（公分）。'
+      },
+      {
+        id: 'Q36', zoneId: 'zone4',
+        question: '養蝦池中放養草蝦和大白蝦共 1600 隻，草蝦和大白蝦的數量比是 5 : 11，請問草蝦和大白蝦各有幾隻？',
+        options: ['草蝦 500 隻、大白蝦 1100 隻', '草蝦 400 隻、大白蝦 1200 隻', '草蝦 550 隻、大白蝦 1050 隻', '草蝦 1100 隻、大白蝦 500 隻'],
+        answer: '草蝦 500 隻、大白蝦 1100 隻',
+        hint: '總共 5 ＋ 11 ＝ 16 份，1600 ÷ 16 ＝ 100 隻（每 1 份）。',
+        explanation: '5 + 11 = 16。草蝦 = 1600 × 5/16 = 500（隻），大白蝦 = 1600 × 11/16 = 1100（隻）。'
+      },
+      {
+        id: 'Q37', zoneId: 'zone4',
+        question: '算算看，在「1.8 : 2.5 ＝ □ : 10」中，□ 是多少？',
+        options: ['7.2', '4.5', '18', '0.72'],
+        answer: '7.2',
+        hint: '10 ÷ 2.5 ＝ 4，□ ＝ 1.8 × 4 ＝ 7.2。',
+        explanation: '10 ÷ 2.5 = 4，□ = 1.8 × 4 = 7.2。'
+      },
+      {
+        id: 'Q38', zoneId: 'zone4',
+        question: '軟糖個數對果凍個數的比是 6 : 4，已知軟糖有 27 個，請問果凍有幾個？',
+        options: ['18 個', '12 個', '24 個', '36 個'],
+        answer: '18 個',
+        hint: '6 : 4 ＝ 3 : 2，27 ÷ 3 ＝ 9，□ ＝ 2 × 9 ＝ 18。',
+        explanation: '6 : 4 = 3 : 2，27 ÷ 3 = 9，果凍 □ = 2 × 9 = 18（個）。'
+      },
+      {
+        id: 'Q39', zoneId: 'zone4',
+        question: '爺爺將 60 平方公尺的花圃分成兩區，玫瑰花區面積對向日葵區面積的比是 2 : 3，兩區的面積各是幾平方公尺？',
+        options: ['玫瑰花 24 平方公尺、向日葵 36 平方公尺', '玫瑰花 20 平方公尺、向日葵 40 平方公尺', '玫瑰花 36 平方公尺、向日葵 24 平方公尺', '玫瑰花 12 平方公尺、向日葵 48 平方公尺'],
+        answer: '玫瑰花 24 平方公尺、向日葵 36 平方公尺',
+        hint: '總面積 60 平方公尺分成 2 ＋ 3 ＝ 5 份，每份 12 平方公尺。',
+        explanation: '2 + 3 = 5。玫瑰花區 = 60 × 2/5 = 24（平方公尺），向日葵區 = 60 × 3/5 = 36（平方公尺）。'
+      },
+      {
+        id: 'Q40', zoneId: 'zone4',
+        question: '無尾熊清醒時間對睡眠時間的比是 1 : 5，一天 24 小時中，無尾熊的清醒時間和睡眠時間各是幾小時？',
+        options: ['清醒 4 小時、睡眠 20 小時', '清醒 5 小時、睡眠 19 小時', '清醒 6 小時、睡眠 18 小時', '清醒 3 小時、睡眠 21 小時'],
+        answer: '清醒 4 小時、睡眠 20 小時',
+        hint: '24 小時分成 1 ＋ 5 ＝ 6 份，每份 4 小時。',
+        explanation: '1 + 5 = 6。清醒 = 24 × 1/6 = 4（小時），睡眠 = 24 × 5/6 = 20（小時）。'
+      },
+
+      // ==================== 第五關：亞特蘭提斯遺跡 (綜合進階與資優挑戰, 10題) ====================
+      {
+        id: 'Q41', zoneId: 'zone5',
+        question: `【學力檢測題】甲班有 24 位學生，有 ${f(7, 8)} 的學生數學考試及格。請問<strong>考試及格人數和不及格人數的最簡單整數比</strong>為何？`,
+        options: ['7 : 1', '7 : 8', '8 : 1', '8 : 7'],
+        answer: '7 : 1',
+        hint: '及格 24 × 7/8 ＝ 21 人，不及格 24 － 21 ＝ 3 人；21 : 3 約分為最簡單整數比！',
+        explanation: '及格 21 人、不及格 3 人，21 : 3 = (21 ÷ 3) : (3 ÷ 3) = 7 : 1。'
+      },
+      {
+        id: 'Q42', zoneId: 'zone5',
+        question: '【學力檢測題】有一個半徑 50 公分的圓，請問這個圓的<strong>圓周長和半徑的比值</strong>是多少？（圓周率 ＝ 3.14）',
+        options: ['6.28', '3.14', '1.57', '314'],
+        answer: '6.28',
+        hint: '圓周長 ＝ 半徑 × 2 × 3.14 ＝ 314，圓周長 ÷ 半徑 ＝ 314 ÷ 50 ＝ 6.28（即 2×3.14）。',
+        explanation: '圓周長 = 50 × 2 × 3.14 = 314（公分），圓周長對半徑的比值 = 314 ÷ 50 = 6.28。'
+      },
+      {
+        id: 'Q43', zoneId: 'zone5',
+        question: `有一面國旗的「寬對長的比」是 ${f(2, 3)} : 1，已知這面國旗的寬是 60 公分，請問長是幾公分？`,
+        options: ['90 公分', '40 公分', '120 公分', '80 公分'],
+        answer: '90 公分',
+        hint: '2/3 : 1 ＝ 2 : 3，60 ÷ 2 ＝ 30，長 ＝ 3 × 30 ＝ 90。',
+        explanation: '2/3 : 1 = 2 : 3。2 : 3 = 60 : □，60 ÷ 2 = 30，長 □ = 3 × 30 = 90（公分）。'
+      },
+      {
+        id: 'Q44', zoneId: 'zone5',
+        question: '柳丁和蘋果共有 54 個，<strong>全部個數對蘋果個數的比</strong>是 9 : 7，請問柳丁和蘋果各有幾個？',
+        options: ['柳丁 12 個，蘋果 42 個', '柳丁 42 個，蘋果 12 個', '柳丁 14 個，蘋果 40 個', '柳丁 18 個，蘋果 36 個'],
+        answer: '柳丁 12 個，蘋果 42 個',
+        hint: '9 : 7 ＝ 54 : □，54 ÷ 9 ＝ 6，蘋果 ＝ 7 × 6 ＝ 42 個，柳丁 ＝ 54 － 42 ＝ 12 個。',
+        explanation: '9 : 7 = 54 : □，蘋果 = 7 × (54 ÷ 9) = 42（個），柳丁 = 54 - 42 = 12（個）。'
+      },
+      {
+        id: 'Q45', zoneId: 'zone5',
+        question: '有 <strong>4 打鉛筆</strong>，依小佩對小薰的枝數比為 5 : 3 來分配，兩人各分得幾枝鉛筆？',
+        options: ['小佩 30 枝，小薰 18 枝', '小佩 25 枝，小薰 15 枝', '小佩 18 枝，小薰 30 枝', '小佩 32 枝，小薰 16 枝'],
+        answer: '小佩 30 枝，小薰 18 枝',
+        hint: '1 打 12 枝，4 打共 48 枝，分成 5 ＋ 3 ＝ 8 份，每份 6 枝。',
+        explanation: '48 × 5/8 = 30（枝），48 × 3/8 = 18（枝）。'
+      },
+      {
+        id: 'Q46', zoneId: 'zone5',
+        question: '有一個長方形，<strong>周長是 120 公尺</strong>，長對寬的比是 7 : 5，這個長方形的<strong>面積</strong>是幾平方公尺？',
+        options: ['875 平方公尺', '3500 平方公尺', '60 平方公尺', '840 平方公尺'],
+        answer: '875 平方公尺',
+        hint: '長 ＋ 寬 ＝ 120 ÷ 2 ＝ 60 公尺，按 7 : 5 分配得長 35m、寬 25m，再算 35 × 25！',
+        explanation: '長 + 寬 = 120 ÷ 2 = 60（公尺）。長 = 60 × 7/12 = 35（公尺），寬 = 60 × 5/12 = 25（公尺），面積 = 35 × 25 = 875（平方公尺）。'
+      },
+      {
+        id: 'Q47', zoneId: 'zone5',
+        question: '男生和女生共有 189 人，男女比是 5 : 4。若<strong>女生人數不變</strong>，且男女比變成 <strong>4 : 3</strong>，男生要增加幾個人？',
+        options: ['7 個', '14 個', '21 個', '112 個'],
+        answer: '7 個',
+        hint: '原男生 105 人、女生 84 人；女生 84 人不變，4 : 3 ＝ 新男生 : 84，新男生 112 人。',
+        explanation: '原男生 189 × 5/9 = 105 人、女生 189 × 4/9 = 84 人。後來 4 : 3 = □ : 84，□ = 4 × (84 ÷ 3) = 112 人，增加 112 - 105 = 7 人。'
+      },
+      {
+        id: 'Q48', zoneId: 'zone5',
+        visual: `<svg viewBox="0 0 240 90" class="h-24"><polygon points="50,20 20,75 80,75" fill="#BAE6FD" stroke="#023E8A" stroke-width="2.5"/><text x="50" y="62" text-anchor="middle" font-weight="900" font-size="12" fill="#023E8A">甲(高3)</text><text x="50" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#023E8A">底 6cm</text><polygon points="170,10 130,75 210,75" fill="#FDE68A" stroke="#023E8A" stroke-width="2.5"/><text x="170" y="60" text-anchor="middle" font-weight="900" font-size="12" fill="#023E8A">乙(高4)</text><text x="170" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#023E8A">底 8cm</text></svg>`,
+        question: '三角形甲（底 6cm、高 3cm）與三角形乙（底 8cm、高 4cm），請問<strong>甲、乙面積的最簡單整數比</strong>是多少？',
+        options: ['9 : 16', '3 : 4', '6 : 8', '18 : 32'],
+        answer: '9 : 16',
+        hint: '甲面積 6×3÷2＝9，乙面積 8×4÷2＝16。',
+        explanation: '甲面積 = 9 cm²，乙面積 = 16 cm²，甲、乙面積的最簡單整數比是 9 : 16。'
+      },
+      {
+        id: 'Q49', zoneId: 'zone5',
+        question: '甲數對乙數的比是 5 : 13，若乙數是 65，那麼<strong>甲、乙兩數相差多少</strong>？',
+        options: ['40', '25', '90', '35'],
+        answer: '40',
+        hint: '5 : 13 ＝ □ : 65，甲數 ＝ 5 × (65 ÷ 13) ＝ 25，再算兩數差 65 － 25！',
+        explanation: '甲數 = 5 × (65 ÷ 13) = 25，兩數相差 = 65 - 25 = 40。'
+      },
+      {
+        id: 'Q50', zoneId: 'zone5',
+        question: '【資優挑戰題】煮 1 桶麵可供 8 個大人、6 個小孩食用；煮 2 桶麵可供 12 個大人、20 個小孩食用。照這樣算，<strong>煮 3 桶麵可供 20 個大人和幾個小孩食用</strong>？',
+        options: ['26 個', '18 個', '24 個', '30 個'],
+        answer: '26 個',
+        hint: '2 桶麵原可給 16 大 12 小，改給 12 大 20 小，少 4 大多 8 小，知 1 大 ＝ 2 小；3 桶麵原給 24 大 18 小。',
+        explanation: '1 大人食量 ＝ 2 小孩食量。3 桶麵原可給 24 大 18 小，現為 20 大（少 4 大＝多 8 小），18 + 8 = 26（個小孩）。'
+      }
+    ];
+
+    // ==================== 5. 遊戲狀態與 localStorage 持久化 ====================
+    const STORAGE_KEY = 'ocean_ratio_50q_state_v2';
+
+    let state = {
+      studentClass: '',
+      studentSeat: '',
+      studentName: '',
+      avatar: '🐬',
+      solvedIds: [],
+      mistakes: {} // { [qId]: { id, wrongCount, lastWrongOption, updatedAt } }
+    };
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          if (state.studentClass) document.getElementById('input-class').value = state.studentClass;
+          if (state.studentSeat) document.getElementById('input-seat').value = state.studentSeat;
+          if (state.studentName) document.getElementById('input-name').value = state.studentName;
+          if (state.avatar) selectAvatar(state.avatar, true);
+        }
+      } catch (e) {
+        console.warn('讀取進度失敗:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('儲存進度失敗:', e);
+      }
+    }
+
+    const session = {
+      mode: 'zone',
+      zoneId: 'zone1',
+      queue: [],
+      index: 0,
+      shuffledOptions: [],
+      answered: false
+    };
+
+    // ==================== 6. UI 提示與畫面切換 ====================
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-text').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+    }
+
+    function switchScreen(screenId) {
+      ['screen-welcome', 'screen-map', 'screen-quiz', 'screen-certificate'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+
+      const showTools = screenId !== 'screen-welcome';
+      ['nav-student-badge', 'btn-mistake-bank', 'btn-scratchpad'].forEach(id => {
+        const el = document.getElementById(id);
+        if (showTools) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+      updateNavBadges();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goHomeOrMap() {
+      if (!state.studentName) return;
+      returnToMap();
+    }
+
+    function updateNavBadges() {
+      document.getElementById('nav-avatar').textContent = state.avatar;
+      document.getElementById('nav-student-name').textContent =
+        `${state.studentClass}${state.studentSeat ? state.studentSeat + '號' : ''} ${state.studentName}`.trim();
+      document.getElementById('nav-solved-count').textContent = state.solvedIds.length;
+
+      const mistakeCount = Object.keys(state.mistakes).length;
+      document.getElementById('mistake-badge-count').textContent = mistakeCount;
+      const mapMistakeEl = document.getElementById('map-mistake-count');
+      if (mapMistakeEl) mapMistakeEl.textContent = mistakeCount;
+    }
+
+    // ==================== 7. 登入與領航夥伴選擇 ====================
+    function selectAvatar(emoji, silent = false) {
+      if (!silent) playBubbleClick();
+      state.avatar = emoji;
+      document.querySelectorAll('.avatar-card').forEach(btn => {
+        const active = btn.dataset.avatar === emoji;
+        const iconSpan = btn.querySelector('span');
+        if (active) {
+          btn.classList.remove('border-[#CBD5E1]');
+          btn.classList.add('border-[#0077B6]', 'ring-4', 'ring-[#00B4D8]/40');
+          iconSpan.classList.add('animate-sub');
+        } else {
+          btn.classList.add('border-[#CBD5E1]');
+          btn.classList.remove('border-[#0077B6]', 'ring-4', 'ring-[#00B4D8]/40');
+          iconSpan.classList.remove('animate-sub');
+        }
+      });
+    }
+
+    function enterOceanMap() {
+      initAudio();
+      const cls = document.getElementById('input-class').value.trim();
+      const seat = document.getElementById('input-seat').value.trim();
+      const name = document.getElementById('input-name').value.trim();
+
+      // 班級、座號、姓名皆為選填，未填時自動使用預設探險家名稱
+      state.studentClass = cls || '六年級';
+      state.studentSeat = seat;
+      state.studentName = name || '蔚藍探險家';
+      saveState();
+
+      playCorrectSound();
+      renderOceanMap();
+      switchScreen('screen-map');
+    }
+
+    // ==================== 8. 五大海洋區域地圖與潛艇深度進度渲染 ====================
+    function renderOceanMap() {
+      updateNavBadges();
+      const solvedTotal = state.solvedIds.length;
+      const pct = Math.round((solvedTotal / 50) * 100);
+      const depthMeters = solvedTotal * 10;
+
+      document.getElementById('map-avatar').textContent = state.avatar;
+      document.getElementById('map-greeting').textContent =
+        `${state.studentName} 船長，目前已完成 ${solvedTotal} / 50 題！選擇海域下潛吧！`;
+      document.getElementById('submarine-depth-text').textContent = `${depthMeters}m / 500m`;
+      document.getElementById('submarine-mastery-pct').textContent = `${pct}%`;
+      document.getElementById('submarine-solved-num').textContent = solvedTotal;
+      document.getElementById('submarine-depth-bar').style.width = `${pct}%`;
+
+      const grid = document.getElementById('zones-grid');
+      grid.innerHTML = '';
+
+      OCEAN_ZONES.forEach((zone, idx) => {
+        const zoneQs = QUESTIONS_50.filter(q => q.zoneId === zone.id);
+        const solvedInZone = zoneQs.filter(q => state.solvedIds.includes(q.id)).length;
+        const mistakeInZone = zoneQs.filter(q => state.mistakes[q.id]).length;
+        const zonePct = Math.round((solvedInZone / zoneQs.length) * 100);
+
+        const card = document.createElement('div');
+        card.className = `${zone.cardBg} rounded-[2rem] border-4 ${zone.cardBorder} p-5 shadow-lg flex flex-col justify-between transition-transform hover:-translate-y-1`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="w-16 h-16 rounded-2xl bg-white border-2 ${zone.cardBorder} flex items-center justify-center text-4xl shadow-xs">
+                ${zone.icon}
+              </div>
+              <div class="text-right">
+                <span class="inline-block bg-white px-3 py-1 rounded-full border border-black/10 font-black text-xs text-[#023E8A]">
+                  進度：${solvedInZone} / 10 題
+                </span>
+                ${mistakeInZone > 0
+                  ? `<div class="text-xs font-black text-[#E63946] mt-1">🐚 待淨化錯題：${mistakeInZone} 題</div>`
+                  : '<div class="text-xs font-bold text-[#059669] mt-1">✨ 本區無待淨化錯題</div>'}
+              </div>
+            </div>
+
+            <span class="inline-block ${zone.badgeStyle} text-xs font-black px-3 py-1 rounded-full mb-1.5">
+              海域 ${idx + 1}・${zone.subtitle}
+            </span>
+            <h3 class="text-xl font-black text-[#1D3557] mb-1.5">${zone.name}</h3>
+            <p class="text-sm font-bold text-[#335C67] leading-relaxed mb-4">
+              ${zone.description}
+            </p>
+
+            <div class="w-full h-3 bg-white rounded-full overflow-hidden border border-black/15 mb-4">
+              <div class="h-full bg-gradient-to-r from-[#0077B6] to-[#06D6A0] transition-all duration-500" style="width: ${zonePct}%"></div>
+            </div>
+          </div>
+
+          <button onclick="startZonePractice('${zone.id}')"
+            class="btn-sub w-full py-3.5 rounded-2xl bg-white hover:bg-[#F8FDFF] text-[#023E8A] border-3 ${zone.cardBorder} font-black text-base sm:text-lg flex items-center justify-center gap-2">
+            <span>🤿</span>
+            <span>${solvedInZone === 10 ? '再次複習本區 10 題' : '進入海域挑戰 (10題)'}</span>
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function returnToMap() {
+      playBubbleClick();
+      renderOceanMap();
+      switchScreen('screen-map');
+    }
+
+    // ==================== 9. 答題特訓核心邏輯（一般海域模式 & 錯題特訓模式） ====================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startZonePractice(zoneId) {
+      playBubbleClick();
+      const zone = OCEAN_ZONES.find(z => z.id === zoneId);
+      session.mode = 'zone';
+      session.zoneId = zoneId;
+      session.queue = QUESTIONS_50.filter(q => q.zoneId === zoneId);
+      session.index = 0;
+
+      document.getElementById('quiz-zone-icon').textContent = zone.icon;
+      document.getElementById('quiz-zone-title').textContent = zone.name;
+      document.getElementById('quiz-zone-sub').textContent = zone.subtitle;
+
+      switchScreen('screen-quiz');
+      renderQuestion();
+    }
+
+    function startMistakePractice(filterZoneId = 'all') {
+      const mistakeIds = Object.keys(state.mistakes);
+      let targetQs = QUESTIONS_50.filter(q => mistakeIds.includes(q.id));
+      if (filterZoneId !== 'all') {
+        targetQs = targetQs.filter(q => q.zoneId === filterZoneId);
+      }
+
+      if (targetQs.length === 0) {
+        playCorrectSound();
+        showToast('🎉 目前錯題珍珠貝庫裡沒有需要特訓的題目喔！');
+        return;
+      }
+
+      closeMistakeBank();
+      playBubbleClick();
+      session.mode = 'mistake';
+      session.queue = shuffleArray(targetQs);
+      session.index = 0;
+
+      document.getElementById('quiz-zone-icon').textContent = '🐚';
+      document.getElementById('quiz-zone-title').textContent = '錯題珍珠貝庫・專攻特訓模式';
+      document.getElementById('quiz-zone-sub').textContent = '答對即顯示「✨ 珍珠淨化成功！」並自動移出錯題庫';
+
+      switchScreen('screen-quiz');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const qData = session.queue[session.index];
+      const zoneInfo = OCEAN_ZONES.find(z => z.id === qData.zoneId);
+      session.answered = false;
+      session.shuffledOptions = shuffleArray(qData.options);
+
+      document.getElementById('quiz-counter-badge').textContent =
+        `第 ${session.index + 1} / ${session.queue.length} 題`;
+      document.getElementById('quiz-q-tag').textContent =
+        `${qData.id}・${zoneInfo.name}（${zoneInfo.subtitle.split(' ')[0]}）`;
+
+      const mRecord = state.mistakes[qData.id];
+      const warnEl = document.getElementById('quiz-mistake-warning');
+      if (mRecord) {
+        warnEl.textContent = `🐚 錯題庫紀錄（累計錯 ${mRecord.wrongCount} 次）`;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      const visualEl = document.getElementById('quiz-visual');
+      if (qData.visual) {
+        visualEl.innerHTML = qData.visual;
+        visualEl.classList.remove('hidden');
+      } else {
+        visualEl.innerHTML = '';
+        visualEl.classList.add('hidden');
+      }
+
+      document.getElementById('quiz-question-text').innerHTML = qData.question;
+      document.getElementById('hint-box').classList.add('hidden');
+      document.getElementById('hint-text').innerHTML = qData.hint;
+      document.getElementById('feedback-box').classList.add('hidden');
+
+      const optionsEl = document.getElementById('quiz-options');
+      const labels = ['A', 'B', 'C', 'D'];
+      optionsEl.innerHTML = session.shuffledOptions.map((optHtml, idx) => `
+        <button type="button" onclick="handleOptionSelect(${idx})"
+          class="option-btn btn-sub w-full text-left p-4 sm:p-5 rounded-2xl bg-[#F8FDFF] hover:bg-[#E0F2FE] border-3 border-[#90E0EF] font-black text-base sm:text-xl text-[#1D3557] flex items-center gap-3.5">
+          <span class="w-10 h-10 rounded-xl bg-[#0077B6] text-white flex items-center justify-center text-base font-black shrink-0 opt-badge">
+            ${labels[idx]}
+          </span>
+          <span class="leading-relaxed">${optHtml}</span>
+        </button>
+      `).join('');
+    }
+
+    function toggleHint() {
+      playBubbleClick();
+      document.getElementById('hint-box').classList.toggle('hidden');
+    }
+
+    function handleOptionSelect(optIdx) {
+      if (session.answered) return;
+      session.answered = true;
+
+      const qData = session.queue[session.index];
+      const chosenHtml = session.shuffledOptions[optIdx];
+      const isCorrect = chosenHtml === qData.answer;
+
+      const btns = document.querySelectorAll('.option-btn');
+      btns.forEach((b, i) => {
+        b.disabled = true;
+        if (session.shuffledOptions[i] === qData.answer) {
+          b.classList.remove('bg-[#F8FDFF]', 'border-[#90E0EF]');
+          b.classList.add('bg-[#DCFCE7]', 'border-[#10B981]', 'text-[#065F46]');
+          b.querySelector('.opt-badge').classList.replace('bg-[#0077B6]', 'bg-[#10B981]');
+        }
+      });
+
+      const feedbackBox = document.getElementById('feedback-box');
+      const nextBtnText = document.getElementById('btn-next-q-text');
+      const isLast = session.index === session.queue.length - 1;
+
+      if (isCorrect) {
+        playCorrectSound();
+        if (!state.solvedIds.includes(qData.id)) {
+          state.solvedIds.push(qData.id);
+        }
+
+        let purifiedBanner = '';
+        if (state.mistakes[qData.id]) {
+          delete state.mistakes[qData.id];
+          purifiedBanner = ' ✨ 珍珠淨化成功！（已自動移出錯題珍珠貝庫）';
+          showToast('✨ 珍珠淨化成功！此題已從錯題庫移除！');
+        }
+        saveState();
+        updateNavBadges();
+
+        feedbackBox.className = 'mt-5 rounded-3xl border-3 border-[#10B981] bg-[#ECFDF5] p-4 sm:p-5 animate-pop';
+        document.getElementById('feedback-emoji').textContent = '🎉';
+        document.getElementById('feedback-title').textContent = `答對了！太厲害啦！${purifiedBanner}`;
+        document.getElementById('feedback-title').className = 'text-lg sm:text-xl font-black text-[#065F46] mb-1';
+        document.getElementById('feedback-explanation').innerHTML = `【詳細算式解析】${qData.explanation}`;
+      } else {
+        playWrongSound();
+        const clickedBtn = btns[optIdx];
+        clickedBtn.classList.remove('bg-[#F8FDFF]', 'border-[#90E0EF]');
+        clickedBtn.classList.add('bg-[#FFE4E6]', 'border-[#FF4D6D]', 'text-[#9F1239]', 'animate-shake');
+        clickedBtn.querySelector('.opt-badge').classList.replace('bg-[#0077B6]', 'bg-[#FF4D6D]');
+
+        const prevMistake = state.mistakes[qData.id];
+        state.mistakes[qData.id] = {
+          id: qData.id,
+          wrongCount: prevMistake ? prevMistake.wrongCount + 1 : 1,
+          lastWrongOption: chosenHtml,
+          updatedAt: Date.now()
+        };
+        saveState();
+        updateNavBadges();
+
+        feedbackBox.className = 'mt-5 rounded-3xl border-3 border-[#FF4D6D] bg-[#FFF1F2] p-4 sm:p-5 animate-pop';
+        document.getElementById('feedback-emoji').textContent = '🐚';
+        document.getElementById('feedback-title').textContent =
+          `答錯囉！已自動收入「🐚 錯題珍珠貝庫」（累計錯 ${state.mistakes[qData.id].wrongCount} 次）`;
+        document.getElementById('feedback-title').className = 'text-lg sm:text-xl font-black text-[#A4133C] mb-1';
+        document.getElementById('feedback-explanation').innerHTML = `【詳細算式解析】${qData.explanation}`;
+      }
+
+      nextBtnText.textContent = isLast ? '完成本輪結算' : '下一題';
+    }
+
+    function nextQuestion() {
+      playBubbleClick();
+      if (session.index < session.queue.length - 1) {
+        session.index += 1;
+        renderQuestion();
+      } else {
+        if (session.mode === 'mistake') {
+          const remaining = Object.keys(state.mistakes).length;
+          showToast(remaining === 0 ? '🎊 恭喜！錯題珍珠全部淨化完成！' : `本輪錯題特訓結束，還剩 ${remaining} 題錯題待淨化！`);
+        } else {
+          showToast('🌊 本海域 10 題練習完成！進度已自動儲存！');
+        }
+        returnToMap();
+      }
+    }
+
+    // ==================== 10. 🐚 錯題珍珠貝庫 (Mistake Bank Modal) ====================
+    let currentMistakeFilter = 'all';
+
+    function openMistakeBank() {
+      playBubbleClick();
+      currentMistakeFilter = 'all';
+      renderMistakeBankModal();
+      document.getElementById('mistake-modal').classList.remove('hidden');
+    }
+
+    function closeMistakeBank() {
+      playBubbleClick();
+      document.getElementById('mistake-modal').classList.add('hidden');
+    }
+
+    function setMistakeFilter(filterKey) {
+      playBubbleClick();
+      currentMistakeFilter = filterKey;
+      renderMistakeBankModal();
+    }
+
+    function renderMistakeBankModal() {
+      const mistakeIds = Object.keys(state.mistakes);
+      document.getElementById('modal-mistake-total').textContent = mistakeIds.length;
+
+      const startPracticeBtn = document.getElementById('modal-btn-start-practice');
+      startPracticeBtn.disabled = mistakeIds.length === 0;
+      startPracticeBtn.onclick = () => startMistakePractice(currentMistakeFilter);
+
+      const tabsEl = document.getElementById('mistake-filter-tabs');
+      const filterItems = [{ id: 'all', label: `全部海域 (${mistakeIds.length})` }];
+      OCEAN_ZONES.forEach(z => {
+        const cnt = QUESTIONS_50.filter(q => q.zoneId === z.id && state.mistakes[q.id]).length;
+        filterItems.push({ id: z.id, label: `${z.icon} ${z.name} (${cnt})` });
+      });
+
+      tabsEl.innerHTML = filterItems.map(item => `
+        <button type="button" onclick="setMistakeFilter('${item.id}')"
+          class="px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap transition-all ${
+            currentMistakeFilter === item.id
+              ? 'bg-[#FF4D6D] text-white shadow-xs'
+              : 'bg-white text-[#A4133C] border border-[#FFCCD5] hover:bg-[#FFF0F3]'
+          }">
+          ${item.label}
+        </button>
+      `).join('');
+
+      let listQs = QUESTIONS_50.filter(q => state.mistakes[q.id]);
+      if (currentMistakeFilter !== 'all') {
+        listQs = listQs.filter(q => q.zoneId === currentMistakeFilter);
+      }
+
+      const container = document.getElementById('mistake-list-container');
+      if (listQs.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12">
+            <div class="text-6xl mb-3">✨🐚✨</div>
+            <h4 class="text-xl font-black text-[#023E8A] mb-1">目前這個分類沒有待淨化的錯題喔！</h4>
+            <p class="text-sm font-bold text-[#335C67]">答錯的題目會自動收入這裡，讓你隨時重練並淨化！</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = listQs.map(q => {
+        const rec = state.mistakes[q.id];
+        const zone = OCEAN_ZONES.find(z => z.id === q.zoneId);
+        return `
+          <div class="bg-white rounded-3xl border-3 border-[#FFCCD5] p-4 sm:p-5 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-[#FFE0E6] text-[#A4133C] font-black text-xs px-3 py-1 rounded-full">
+                  ${q.id}・${zone.icon} ${zone.name}
+                </span>
+                <span class="bg-[#FF4D6D] text-white font-black text-xs px-2.5 py-1 rounded-full">
+                  錯 ${rec.wrongCount} 次
+                </span>
+              </div>
+              <button type="button" onclick="removeSingleMistake('${q.id}')"
+                class="text-xs font-bold text-[#64748B] hover:text-[#10B981] underline">
+                ✔️ 已弄懂，移除此題
+              </button>
+            </div>
+
+            <div class="text-base sm:text-lg font-black text-[#1D3557] leading-loose mb-3">
+              ${q.question}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3 text-xs sm:text-sm font-bold">
+              <div class="bg-[#FFF1F2] border border-[#FDA4AF] text-[#9F1239] p-2.5 rounded-xl">
+                ❌ 最近誤選：${rec.lastWrongOption}
+              </div>
+              <div class="bg-[#ECFDF5] border border-[#6EE7B7] text-[#065F46] p-2.5 rounded-xl">
+                ✅ 正確答案：${q.answer}
+              </div>
+            </div>
+
+            <div class="bg-[#F8FDFF] border border-[#BAE6FD] rounded-2xl p-3 text-xs sm:text-sm font-bold text-[#1E3A8A] leading-relaxed">
+              📝 解題步驟：${q.explanation}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function removeSingleMistake(qId) {
+      playCorrectSound();
+      delete state.mistakes[qId];
+      saveState();
+      updateNavBadges();
+      renderMistakeBankModal();
+      showToast(`✨ 已將 ${qId} 移出錯題珍珠貝庫！`);
+    }
+
+    function copyMistakesSummary() {
+      const mistakeIds = Object.keys(state.mistakes);
+      if (mistakeIds.length === 0) {
+        showToast('目前沒有錯題可以複製喔！');
+        return;
+      }
+      const lines = [`【${state.studentClass} ${state.studentSeat ? state.studentSeat + '號' : ''} ${state.studentName} 比和比值錯題清單】`];
+      QUESTIONS_50.filter(q => state.mistakes[q.id]).forEach(q => {
+        const plainQ = q.question.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const plainAns = q.answer.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        lines.push(`• ${q.id}（錯 ${state.mistakes[q.id].wrongCount} 次）：${plainQ} → 正解：${plainAns}`);
+      });
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('📋 已複製錯題清單文字！');
+    }
+
+    // ==================== 11. 🏆 深海探險家結算證書 ====================
+    function openCertificate() {
+      playCorrectSound();
+      const solvedTotal = state.solvedIds.length;
+      const accuracyPct = Math.round((solvedTotal / 50) * 100);
+      const mistakeTotal = Object.keys(state.mistakes).length;
+
+      document.getElementById('cert-avatar').textContent = state.avatar;
+      document.getElementById('cert-class-seat').textContent =
+        `${state.studentClass} ${state.studentSeat ? state.studentSeat + '號' : ''}`.trim();
+      document.getElementById('cert-name').textContent = state.studentName;
+
+      const today = new Date();
+      document.getElementById('cert-date').textContent =
+        `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
+      document.getElementById('cert-mistake-num').textContent = mistakeTotal;
+      document.getElementById('cert-solved').textContent = solvedTotal;
+      document.getElementById('cert-accuracy-pct').textContent = `${accuracyPct}%`;
+
+      let rank = '🌱 見習潛艇員';
+      if (solvedTotal === 50 && mistakeTotal === 0) rank = '👑 傳說級深海比值大師';
+      else if (solvedTotal >= 40) rank = '🏆 皇家深海領航艦長';
+      else if (solvedTotal >= 25) rank = '⭐ 優秀海洋探險家';
+      document.getElementById('cert-rank').textContent = rank;
+
+      const listEl = document.getElementById('cert-zones-list');
+      listEl.innerHTML = OCEAN_ZONES.map(z => {
+        const zQs = QUESTIONS_50.filter(q => q.zoneId === z.id);
+        const solvedCnt = zQs.filter(q => state.solvedIds.includes(q.id)).length;
+        const zoneMastery = Math.round((solvedCnt / zQs.length) * 100);
+        const mistakeCnt = zQs.filter(q => state.mistakes[q.id]).length;
+        return `
+          <div class="flex items-center justify-between bg-[#F8FDFF] border-2 border-[#BAE6FD] px-4 py-2.5 rounded-2xl">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${z.icon}</span>
+              <div>
+                <div class="font-black text-sm sm:text-base text-[#023E8A]">${z.name}</div>
+                <div class="text-xs font-bold text-[#0077B6]">${z.subtitle}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-black text-sm sm:text-base text-[#023E8A]">掌握度 ${zoneMastery}%（${solvedCnt}/10）</div>
+              <div class="text-xs font-bold ${mistakeCnt > 0 ? 'text-[#E63946]' : 'text-[#059669]'}">
+                ${mistakeCnt > 0 ? `錯題剩 ${mistakeCnt} 題` : '✔ 錯題已淨化'}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      switchScreen('screen-certificate');
+    }
+
+    // ==================== 12. ✏️ 平板海藍方格電子計算紙 (筆刷顏色＋橡皮擦＋清除重畫) ====================
+    const canvas = document.getElementById('scratchpad-canvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let penColor = '#1D3557';
+    let isEraser = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    function highlightToolButton(activeBtnId) {
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.classList.remove('ring-3', 'ring-[#00B4D8]');
+      });
+      const activeEl = document.getElementById(activeBtnId);
+      if (activeEl) activeEl.classList.add('ring-3', 'ring-[#00B4D8]');
+    }
+
+    function setPenTool(color, btnId) {
+      playBubbleClick();
+      isEraser = false;
+      penColor = color;
+      highlightToolButton(btnId);
+    }
+
+    function activateEraser() {
+      playBubbleClick();
+      isEraser = true;
+      highlightToolButton('tool-eraser');
+    }
+
+    function resizeScratchpad() {
+      const container = document.getElementById('scratchpad-container');
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const tempImg = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      ctx.putImageData(tempImg, 0, 0);
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    }
+
+    function toggleScratchpad() {
+      playBubbleClick();
+      const modal = document.getElementById('scratchpad-modal');
+      if (modal.classList.contains('hidden')) {
+        modal.classList.remove('hidden');
+        setTimeout(resizeScratchpad, 30);
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function clearScratchpad() {
+      playBubbleClick();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      if (e.touches && e.touches.length > 0) {
+        return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+      }
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      isDrawing = true;
+      const pos = getCanvasPos(e);
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const pos = getCanvasPos(e);
+
+      if (isEraser) {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineWidth = 22;
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = penColor;
+        ctx.lineWidth = 3.5;
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function endDraw() {
+      isDrawing = false;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('scratchpad-modal').classList.contains('hidden')) {
+        resizeScratchpad();
+      }
+    });
+
+    // 啟動時載入先前儲存紀錄
+    loadSavedState();
+  </script>
+</body>
+</html>
